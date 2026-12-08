@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% block title %}Setup - Panel FactuFacil{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="fas fa-cogs text-primary"></i> Setup y Diagnóstico</h2>
+
+{% if errores_config %}
+<div class="alert alert-danger">
+    <strong><i class="fas fa-exclamation-triangle"></i> Hay problemas de configuración:</strong>
+    <ul class="mb-0 mt-2">
+        {% for e in errores_config %}<li>{{ e }}</li>{% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<div class="row g-3">
+
+    <!-- Base de datos -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-{{ 'success' if ok_bd else 'danger' }} text-white">
+                <i class="fas fa-database"></i> Base de datos MariaDB
+            </div>
+            <div class="card-body">
+                <p class="mb-2">
+                    <strong>{% if ok_bd %}✅ {% else %}❌ {% endif %}{{ msg_bd }}</strong>
+                </p>
+                {% if ok_bd %}
+                    <table class="table table-sm mb-0">
+                        <tr><td><strong>Clientes en BD:</strong></td><td>{{ cant_clientes }}</td></tr>
+                        <tr><td><strong>Entradas log:</strong></td><td>{{ cant_logs }}</td></tr>
+                    </table>
+                {% else %}
+                    <small class="text-muted">
+                        Verificar la <code>DATABASE_URL</code> en el archivo <code>.env</code>.
+                        Que la BD <code>panel_factufacil</code> exista y el usuario tenga permisos.
+                    </small>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Token API -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-{{ 'success' if ok_token else 'danger' }} text-white">
+                <i class="fas fa-key"></i> Token API de licencias
+            </div>
+            <div class="card-body">
+                <p class="mb-2">
+                    <strong>{% if ok_token %}✅ {% else %}❌ {% endif %}{{ msg_token }}</strong>
+                </p>
+                {% if ok_token %}
+                    <small class="text-muted">
+                        Token actual: <code>{{ token_preview }}</code><br>
+                        (mostrado parcialmente por seguridad)
+                    </small>
+                {% else %}
+                    <small class="text-muted">
+                        Generar uno con:<br>
+                        <code>python -c "import secrets; print('tk_' + secrets.token_urlsafe(32))"</code><br>
+                        Y agregarlo al <code>.env</code> como <code>API_TOKEN_LICENCIAS=tk_...</code>
+                    </small>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Endpoint -->
+    <div class="col-12">
+        <div class="card border-info">
+            <div class="card-header bg-info text-white">
+                <i class="fas fa-plug"></i> Endpoint público de verificación
+            </div>
+            <div class="card-body">
+                <p class="mb-2">
+                    Los clientes FactuFácil instalados deben consultar este endpoint con el token API en el header
+                    <code>X-API-Token</code>:
+                </p>
+                <pre class="bg-light p-2 mb-2 small"><code>{{ endpoint_url }}</code></pre>
+                <p class="mb-0 small text-muted">
+                    <i class="fas fa-info-circle"></i>
+                    Ver el modal "Cómo funciona" (sidebar) para detalles sobre cómo configurar
+                    el verificador en cada cliente.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cómo rotar el token -->
+    <div class="col-12">
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-dark">
+                <i class="fas fa-sync-alt"></i> Rotar el token (si se filtra)
+            </div>
+            <div class="card-body">
+                <ol class="mb-0 small">
+                    <li>Generar un token nuevo:
+                        <code>python -c "import secrets; print('tk_' + secrets.token_urlsafe(32))"</code></li>
+                    <li>Actualizar <code>API_TOKEN_LICENCIAS=tk_NUEVO</code> en el <code>.env</code></li>
+                    <li>Reiniciar el panel: <code>nssm restart panel_facufacil</code></li>
+                    <li>Conectar por AnyDesk a cada cliente FactuFácil y actualizar el token en
+                        <code>verificador_licencias_web.py</code></li>
+                    <li>Reiniciar FactuFácil en cada cliente</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

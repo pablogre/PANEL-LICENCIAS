@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Nuevo Cliente - Panel{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 encabezado-pagina">
+    <h2><i class="fas fa-user-plus text-primary"></i> Nuevo Cliente</h2>
+    <a href="{{ url_for('clientes_lista') }}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left"></i> Volver al listado
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <i class="fas fa-id-card"></i> Datos del nuevo cliente
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">CUIT <span class="text-danger">*</span></label>
+                        <input type="text" name="cuit" class="form-control" pattern="[0-9]{11}"
+                               placeholder="11 dígitos sin guiones (ej: 27333429433)" required>
+                        <small class="text-muted">11 dígitos numéricos, sin guiones ni espacios</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Razón Social <span class="text-danger">*</span></label>
+                        <input type="text" name="razon_social" class="form-control"
+                               placeholder="ej: Carnave - Sucursal Tucumán" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Fecha de Vencimiento</label>
+                        <input type="date" name="fecha_vencimiento" class="form-control">
+                        <small class="text-muted">Fecha hasta la cual la licencia es válida</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Observaciones</label>
+                        <textarea name="observaciones" class="form-control" rows="2"
+                                  placeholder="ej: Cliente al día"></textarea>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        El cliente se crea automáticamente en estado <strong>activa</strong> (sin mora).
+                        Después podés cambiar el estado desde su detalle.
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Crear cliente
+                        </button>
+                        <a href="{{ url_for('clientes_lista') }}" class="btn btn-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4 mt-3 mt-md-0">
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-dark">
+                <i class="fas fa-exclamation-triangle"></i> Importante
+            </div>
+            <div class="card-body">
+                <p>Al crear un cliente nuevo:</p>
+                <ul class="small mb-0">
+                    <li>Se agrega al Gist de licencias</li>
+                    <li>El cliente debe instalar FactuFácil con su CUIT</li>
+                    <li>El verificador validará la licencia automáticamente</li>
+                    <li>Queda registrado en el log de cambios</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

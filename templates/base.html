@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Panel FactuFacil{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <style>
+        :root { --azul: #0d6efd; --gris: #f8f9fa; }
+        body { background: var(--gris); }
+        .sidebar {
+            background: linear-gradient(180deg, #1a2332 0%, #0d1421 100%);
+            min-height: 100vh; color: white; padding: 20px 0;
+        }
+        .sidebar h4 { padding: 0 20px 20px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .sidebar a {
+            display: block; padding: 12px 20px; color: rgba(255,255,255,0.8);
+            text-decoration: none; transition: all 0.2s;
+        }
+        .sidebar a:hover, .sidebar a.active {
+            background: rgba(13,110,253,0.3); color: white;
+            border-left: 3px solid var(--azul);
+        }
+        .sidebar a i { width: 20px; }
+        .main-content { padding: 30px; }
+        .card-stat {
+            border: none; border-radius: 12px; padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .card-stat h2 { font-weight: 700; margin: 0; }
+        .card-stat small { color: #6c757d; }
+        .badge-estado { font-size: .85rem; padding: 6px 10px; }
+
+        /* ═══ RESPONSIVE (celular) ═══ */
+        .topbar-movil { background: #1a2332; }
+        .sidebar.offcanvas-md { --bs-offcanvas-width: 270px; }
+        code { word-break: break-all; }
+        pre { white-space: pre-wrap; word-break: break-all; }
+        @media (max-width: 767.98px) {
+            .sidebar { min-height: 100%; overflow-y: auto; }
+            .main-content { padding: 15px 12px; }
+            .main-content h2 { font-size: 1.35rem; }
+            .main-content td a, .main-content td code { overflow-wrap: anywhere; }
+            .card-stat { padding: 14px; }
+            .card-stat h2 { font-size: 1.6rem; }
+            .encabezado-pagina { flex-wrap: wrap; gap: .5rem; }
+            .acciones-rapidas > form, .acciones-rapidas > button { flex: 1 1 calc(50% - .5rem); }
+            .acciones-rapidas > form > button { width: 100%; }
+            /* Tablas apiladas: cada fila se muestra como tarjeta */
+            .tabla-movil thead { display: none; }
+            .tabla-movil, .tabla-movil tbody, .tabla-movil tr, .tabla-movil td { display: block; width: 100%; }
+            .tabla-movil tr { border-bottom: 2px solid #dee2e6; padding: 8px 4px; }
+            .tabla-movil td {
+                border: none !important; padding: 4px 8px !important;
+                text-align: right !important; overflow: hidden;
+            }
+            .tabla-movil td::before {
+                content: attr(data-label); float: left; margin-right: 10px;
+                font-weight: 600; color: #6c757d; font-size: .8rem; text-align: left;
+            }
+            .tabla-movil td.td-vacia { display: block; text-align: center !important; }
+            .tabla-movil td.td-vacia::before { content: none; }
+        }
+    </style>
+</head>
+<body>
+{% if session.logueado %}
+<!-- Barra superior solo en celular: abre el menú lateral -->
+<nav class="navbar navbar-dark topbar-movil d-md-none sticky-top px-2">
+    <button class="btn btn-outline-light btn-sm" type="button"
+            data-bs-toggle="offcanvas" data-bs-target="#sidebarMenu" aria-controls="sidebarMenu">
+        <i class="fas fa-bars"></i>
+    </button>
+    <span class="navbar-brand mb-0 h6"><i class="fas fa-key text-warning"></i> Panel Admin</span>
+    <button class="btn btn-outline-info btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#modalAyuda"
+            title="Cómo funciona">
+        <i class="fas fa-question-circle"></i>
+    </button>
+</nav>
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-md-2 sidebar p-0 offcanvas-md offcanvas-start" tabindex="-1" id="sidebarMenu">
+            <h4 class="d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-key text-warning"></i> Panel Admin</span>
+                <button type="button" class="btn-close btn-close-white d-md-none" data-bs-dismiss="offcanvas"
+                        data-bs-target="#sidebarMenu" aria-label="Cerrar"></button>
+            </h4>
+            <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}active{% endif %}">
+                <i class="fas fa-tachometer-alt"></i> Dashboard
+            </a>
+            <a href="{{ url_for('clientes_lista') }}" class="{% if request.endpoint in ['clientes_lista', 'cliente_detalle'] %}active{% endif %}">
+                <i class="fas fa-users"></i> Clientes
+            </a>
+            <a href="{{ url_for('cliente_nuevo') }}" class="{% if request.endpoint == 'cliente_nuevo' %}active{% endif %}">
+                <i class="fas fa-user-plus"></i> Nuevo Cliente
+            </a>
+            <a href="{{ url_for('log_cambios') }}" class="{% if request.endpoint == 'log_cambios' %}active{% endif %}">
+                <i class="fas fa-history"></i> Log de Cambios
+            </a>
+            <a href="{{ url_for('setup') }}" class="{% if request.endpoint == 'setup' %}active{% endif %}">
+                <i class="fas fa-cogs"></i> Setup
+            </a>
+            <a href="#" data-bs-toggle="modal" data-bs-target="#modalAyuda">
+                <i class="fas fa-question-circle text-info"></i> Cómo funciona
+            </a>
+            <hr style="border-color:rgba(255,255,255,0.1);margin:20px 0;">
+            <div style="padding:0 20px;">
+                <small class="text-muted">Logueado:</small><br>
+                <strong>{{ session.usuario }}</strong>
+            </div>
+            <a href="{{ url_for('logout') }}" style="margin-top:auto;">
+                <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
+            </a>
+        </div>
+
+        <!-- Main -->
+        <div class="col-md-10 main-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, msg in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show">
+                    {{ msg }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                {% endfor %}
+            {% endwith %}
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+</div>
+{% else %}
+{% block content_publico %}{% endblock %}
+{% endif %}
+
+{% if session.logueado %}
+<!-- Modal: Cómo funciona el sistema (ayuda global) -->
+<div class="modal fade" id="modalAyuda" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-sm-down">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-question-circle"></i>
+                    Cómo funciona el sistema de licencias FactuFácil
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+
+                <div class="alert alert-warning small">
+                    <i class="fas fa-info-circle"></i>
+                    <strong>Importante:</strong> esta documentación describe el sistema con
+                    <strong>base de datos MariaDB + token de API</strong>. Si todavía no migraste
+                    desde Gist, parte de esto aún no aplica (lo aclara cada sección).
+                </div>
+
+                <div class="accordion" id="acordeonAyuda">
+
+                    <!-- 1. Visión general -->
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#ayuda1">
+                                <i class="fas fa-eye me-2 text-primary"></i>
+                                <strong>1. Visión general — las 3 piezas del sistema</strong>
+                            </button>
+                        </h2>
+                        <div id="ayuda1" class="accordion-collapse collapse show" data-bs-parent="#acordeonAyuda">
+                            <div class="accordion-body">
+                                <p>El sistema de licencias FactuFácil tiene <strong>3 piezas</strong> que conviven:</p>
+                                <ol>
+                                    <li>
+                                        <strong>Panel Admin</strong> (este sitio, <code>panel.factufacil.ar</code>) —
+                                        donde vos administrás clientes, registrás pagos, ves el log, etc.
+                                        Solo entra el admin con login.
+                                    </li>
+                                    <li>
+                                        <strong>Base de datos MariaDB</strong> (<code>panel_factufacil</code>) —
+                                        donde viven los datos de licencias y el log de cambios.
+                                        Solo accede el panel admin (no es pública).
+                                    </li>
+                                    <li>
+                                        <strong>Cliente FactuFácil instalado</strong> (en cada local: Carnave, Siamotre, etc.) —
+                                        cuando arranca, pregunta a tu servidor "¿esta licencia está activa?".
+                                        La pregunta va por HTTPS al endpoint <code>/api/licencia/&lt;cuit&gt;</code>
+                                        e incluye un token secreto para que solo apps autorizadas puedan consultar.
+                                    </li>
+                                </ol>
+                                <p class="mb-0 small text-muted">
+                                    <i class="fas fa-history"></i>
+                                    <em>Antes (sistema viejo con Gist):</em> los clientes leían un archivo JSON público
+                                    en GitHub. Cualquiera con la URL podía ver tus datos. Por eso migramos a BD.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. El token API -->
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#ayuda2">
+                                <i class="fas fa-key me-2 text-warning"></i>
+                                <strong>2. El token de API: qué es y cómo funciona</strong>
+                            </button>
+                        </h2>
+                        <div id="ayuda2" class="accordion-collapse collapse" data-bs-parent="#acordeonAyuda">
+                            <div class="accordion-body">
+                                <p>
+                                    El <strong>token</strong> es un string secreto largo (ejemplo:
+                                    <code>tk_a8d4f9c2b3e1f7d6a5c8b9e2f1d4a7c3xxxxx</code>) que actúa como contraseña
+                                    para que las apps FactuFácil puedan consultar el endpoint de licencias.
+                                </p>
+
+                                <p><strong>El mismo token vive en 2 lugares:</strong></p>
+                                <ul>
+                                    <li>En el <code>.env</code> del servidor (panel admin), como <code>API_TOKEN_LICENCIAS</code></li>
+                                    <li>Hardcodeado en el verificador de licencia de <strong>cada cliente FactuFácil instalado</strong></li>
+                                </ul>
+
+                                <p><strong>Cuando un cliente FactuFácil quiere validar la licencia, manda:</strong></p>
+                                <pre class="bg-light p-2 small mb-2"><code>GET https://panel.factufacil.ar/api/licencia/27333429433
+Headers:
+  X-API-Token: tk_a8d4f9c2b3e1f7d6a5c8b9e2f1d4a7c3xxxxx</code></pre>
+
+                                <p><strong>El servidor compara el token recibido contra el del <code>.env</code>:</strong></p>
+                                <ul>
+                                    <li>Si coincide → devuelve los datos de la licencia (JSON)</li>
+                                    <li>Si no coincide o falta → HTTP 401 Unauthorized</li>
+                                </ul>
+
+                                <div class="alert alert-light border small mb-0">
+                                    <i class="fas fa-info-circle"></i>
+                                    Es el mismo modelo que usan APIs profesionales (Stripe, GitHub, OpenAI).
+                                    Sin sesiones, sin login, sin cookies. Cada request lleva el token en un header.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Reglas automáticas -->
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#ayuda3">
+                                <i class="fas fa-robot me-2 text-success"></i>
+                                <strong>3. Reglas automáticas (mora, bloqueo y pagos)</strong>
+                            </button>
+                        </h2>
+                        <div id="ayuda3" class="accordion-collapse collapse" data-bs-parent="#acordeonAyuda">
+                            <div class="accordion-body">
+                                <p><strong>Estado del cliente según días vencido:</strong></p>
+                                <table class="table table-sm table-bordered">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Días vencido</th>
+                                            <th>Estado</th>
+                                            <th>Qué pasa</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>menos de 10</td>
+                                            <td><span class="badge bg-success">Activa</span></td>
+                                            <td>Cliente al día, FactuFácil funciona normal</td>
+                                        </tr>
+                                        <tr>
+                                            <td>entre 10 y 54</td>
+                                            <td><span class="badge bg-warning text-dark">En mora</span></td>
+                                            <td>Cliente sigue usando FactuFácil pero ve aviso de pago</td>
+                                        </tr>
+                                        <tr>
+                                            <td>55 o más</td>
+                                            <td><span class="badge bg-danger">Bloqueada</span></td>
+                                            <td><strong>Bloqueo automático</strong>: FactuFácil no arranca</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+
+                                <p>
+                                    El recálculo del estado se hace <strong>cada vez que entrás al Dashboard</strong>.
+                                    Solo escribe a la BD si hubo cambios reales (eficiente).
+                                </p>
+
+                                <p><strong>Botón "Registrar pago":</strong></p>
+                                <ul>
+                                    <li>Las licencias siempre vencen el <strong>día 10 de cada mes</strong></li>
+                                    <li>Cada pago suma <strong>1 mes</strong> a la fecha de vencimiento actual (no a hoy)</li>
+                                    <li>Si el cliente está atrasado N meses, hay que registrar N pagos
+                                        (no se le perdona ningún mes)</li>
+                                    <li>Reactiva al cliente si estaba bloqueado</li>
+                                </ul>
+
+                                <p class="mb-0"><strong>Ejemplos:</strong></p>
+                                <ul class="mb-0 small">
+                                    <li>Vence 10/oct, paga el 25/nov → nueva fecha <strong>10/nov</strong>
+                                        (sigue vencido, hay que volver a apretar el botón)</li>
+                                    <li>Vence 10/oct, paga 2 veces → <strong>10/dic</strong> (al día)</li>
+                                    <li>Vence 10/dic (futuro), paga adelantado → <strong>10/ene</strong></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. Rotar el token -->
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#ayuda4">
+                                <i class="fas fa-sync-alt me-2 text-danger"></i>
+                                <strong>4. Cómo rotar el token si se filtra</strong>
+                            </button>
+                        </h2>
+                        <div id="ayuda4" class="accordion-collapse collapse" data-bs-parent="#acordeonAyuda">
+                            <div class="accordion-body">
+                                <p>
+                                    Si sospechás que el token se filtró (alguien decompiló un cliente,
+                                    te robaron el <code>.env</code>, lo que sea), <strong>rotalo</strong>:
+                                </p>
+                                <ol>
+                                    <li>
+                                        Generá un token nuevo. En una terminal Python:
+                                        <pre class="bg-light p-2 small mb-2"><code>python -c "import secrets; print('tk_' + secrets.token_urlsafe(32))"</code></pre>
+                                    </li>
+                                    <li>
+                                        Editá el <code>.env</code> del panel y cambiá:
+                                        <pre class="bg-light p-2 small mb-2"><code>API_TOKEN_LICENCIAS=tk_NUEVO_TOKEN_ACA</code></pre>
+                                    </li>
+                                    <li>
+                                        Reiniciá el servicio del panel:
+                                        <pre class="bg-light p-2 small mb-2"><code>nssm restart panel_facufacil</code></pre>
+                                    </li>
+                                    <li>
+                                        Conectate por AnyDesk a cada cliente FactuFácil y actualizá el token
+                                        en el verificador (archivo <code>license_verifier.py</code> o equivalente)
+                                    </li>
+                                    <li>
+                                        Reiniciá FactuFácil en cada cliente
+                                    </li>
+                                </ol>
+
+                                <div class="alert alert-warning small mb-0">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    <strong>Mientras esté rotando:</strong> los clientes con token viejo van a
+                                    recibir HTTP 401 y FactuFácil no va a arrancar. Por eso conviene avisar
+                                    antes y hacer la rotación de noche o domingo.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5. Estructura de la BD -->
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#ayuda5">
+                                <i class="fas fa-database me-2 text-secondary"></i>
+                                <strong>5. Estructura de la base de datos</strong>
+                            </button>
+                        </h2>
+                        <div id="ayuda5" class="accordion-collapse collapse" data-bs-parent="#acordeonAyuda">
+                            <div class="accordion-body">
+                                <p>BD: <code>panel_factufacil</code> en MariaDB del servidor.</p>
+
+                                <p><strong>Tabla <code>cliente</code>:</strong></p>
+                                <table class="table table-sm table-bordered small">
+                                    <thead class="table-light">
+                                        <tr><th>Campo</th><th>Tipo</th><th>Notas</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td>cuit</td><td>VARCHAR(11) PK</td><td>Identificador único</td></tr>
+                                        <tr><td>razon_social</td><td>VARCHAR(200)</td><td></td></tr>
+                                        <tr><td>activo</td><td>BOOLEAN</td><td>True = funciona, False = bloqueada</td></tr>
+                                        <tr><td>mora</td><td>BOOLEAN</td><td>Recalculado automático</td></tr>
+                                        <tr><td>email</td><td>VARCHAR(100)</td><td>Contacto</td></tr>
+                                        <tr><td>telefono</td><td>VARCHAR(30)</td><td>Para link WhatsApp</td></tr>
+                                        <tr><td>fecha_vencimiento</td><td>DATE</td><td>Día 10 del mes</td></tr>
+                                        <tr><td>observaciones</td><td>TEXT</td><td>Visible para todos (no poner credenciales)</td></tr>
+                                        <tr class="table-warning"><td>notas_privadas</td><td>TEXT</td><td>NUEVO: solo el panel. Acá van credenciales sensibles</td></tr>
+                                        <tr><td>creado_en</td><td>DATETIME</td><td>Auto</td></tr>
+                                        <tr><td>actualizado_en</td><td>DATETIME</td><td>Auto-update</td></tr>
+                                    </tbody>
+                                </table>
+
+                                <p><strong>Tabla <code>log_cambio</code>:</strong></p>
+                                <table class="table table-sm table-bordered small mb-0">
+                                    <thead class="table-light">
+                                        <tr><th>Campo</th><th>Tipo</th><th>Notas</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td>id</td><td>INT PK AUTO</td><td></td></tr>
+                                        <tr><td>cuit</td><td>VARCHAR(11)</td><td>Indexado, no es FK estricta</td></tr>
+                                        <tr><td>razon_social</td><td>VARCHAR(200)</td><td>Snapshot al momento del cambio</td></tr>
+                                        <tr><td>fecha</td><td>DATETIME</td><td>Indexado</td></tr>
+                                        <tr><td>accion</td><td>VARCHAR(50)</td><td>"Pago", "Mora automatica", "Edicion datos"...</td></tr>
+                                        <tr><td>detalle</td><td>TEXT</td><td>Opcional</td></tr>
+                                        <tr><td>valor_anterior</td><td>TEXT</td><td>Opcional</td></tr>
+                                        <tr><td>valor_nuevo</td><td>TEXT</td><td>Opcional</td></tr>
+                                        <tr><td>usuario</td><td>VARCHAR(50)</td><td>Quién hizo el cambio</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 6. Endpoint público -->
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#ayuda6">
+                                <i class="fas fa-plug me-2 text-info"></i>
+                                <strong>6. Endpoint público de verificación</strong>
+                            </button>
+                        </h2>
+                        <div id="ayuda6" class="accordion-collapse collapse" data-bs-parent="#acordeonAyuda">
+                            <div class="accordion-body">
+                                <p><strong>Request (lo que manda cada cliente FactuFácil al arrancar):</strong></p>
+                                <pre class="bg-light p-2 small mb-2"><code>GET https://panel.factufacil.ar/api/licencia/27333429433
+Headers:
+  X-API-Token: tk_xxxxxxxxxxxxxxxxxxxxxxxx</code></pre>
+
+                                <p><strong>Response 200 OK (licencia válida):</strong></p>
+                                <pre class="bg-light p-2 small mb-2"><code>{
+  "cuit": "27333429433",
+  "razon_social": "Carnave Noelia",
+  "activo": true,
+  "mora": false,
+  "fecha_vencimiento": "2026-12-10",
+  "observaciones": "Cliente al día"
+}</code></pre>
+
+                                <p><strong>Response 401 (token inválido/faltante):</strong></p>
+                                <pre class="bg-light p-2 small mb-2"><code>{ "error": "Token inválido" }</code></pre>
+
+                                <p><strong>Response 404 (CUIT no existe):</strong></p>
+                                <pre class="bg-light p-2 small mb-0"><code>{ "error": "Licencia no encontrada" }</code></pre>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 7. FAQ -->
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#ayuda7">
+                                <i class="fas fa-life-ring me-2 text-danger"></i>
+                                <strong>7. ¿Qué pasa si...? (FAQ)</strong>
+                            </button>
+                        </h2>
+                        <div id="ayuda7" class="accordion-collapse collapse" data-bs-parent="#acordeonAyuda">
+                            <div class="accordion-body">
+
+                                <p><strong>... se cae mi servidor?</strong></p>
+                                <p class="small">
+                                    Los clientes FactuFácil no pueden validar licencia y no arrancan. Para mitigar,
+                                    el verificador del cliente debería tener un <em>caché local</em> (validar 1 vez por día,
+                                    no en cada arranque) y un <em>fallback de tolerancia</em> (si el server no responde,
+                                    permitir arrancar usando la última validación exitosa por X horas).
+                                </p>
+
+                                <p><strong>... agrego un cliente nuevo?</strong></p>
+                                <p class="small">
+                                    Desde el panel: <em>Nuevo Cliente</em> → cargás CUIT, razón social, fecha
+                                    vencimiento (día 10 de algún mes), teléfono, email. Después instalás FactuFácil
+                                    en lo del cliente con el verificador apuntando a tu endpoint con el token actual.
+                                </p>
+
+                                <p><strong>... un cliente cambia de PC o reinstala?</strong></p>
+                                <p class="small">
+                                    Como la licencia se valida por CUIT (no por PC), simplemente reinstalan FactuFácil
+                                    con el verificador y el token. Sin trámites adicionales.
+                                </p>
+
+                                <p><strong>... quiero deshabilitar manualmente un cliente?</strong></p>
+                                <p class="small">
+                                    En el detalle del cliente, botón <strong>"Bloquear"</strong>. Pone
+                                    <code>activo = False</code> manualmente. Para reactivar: <strong>"Activar"</strong>
+                                    o registrar un pago.
+                                </p>
+
+                                <p><strong>... un cliente paga 6 meses por adelantado?</strong></p>
+                                <p class="small">
+                                    Apretás "Registrar pago" 6 veces. O usás el botón <strong>"Renovar licencia"</strong>
+                                    que recibe cantidad de meses como parámetro.
+                                </p>
+
+                                <p><strong>... lo uso desde el celular?</strong></p>
+                                <p class="small">
+                                    El panel se adapta solo. Arriba aparece una barra con el botón
+                                    <i class="fas fa-bars"></i> que abre el menú (Dashboard, Clientes, Nuevo Cliente, etc.)
+                                    y el botón <i class="fas fa-question-circle"></i> que abre esta ayuda.
+                                    Las tablas se muestran como tarjetas, una por cliente, para no tener que
+                                    deslizar de costado. Los botones de "Acciones rápidas" quedan de a dos por fila.
+                                </p>
+
+                                <p class="mb-0"><strong>... me olvido de cómo funciona algo?</strong></p>
+                                <p class="small mb-0">
+                                    Volvés a abrir este modal desde el sidebar 😉
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-info" data-bs-dismiss="modal">
+                    <i class="fas fa-check"></i> Entendido
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// En celular: al tocar una opción del menú lateral, se cierra el menú
+// (así el modal "Cómo funciona" no queda tapado por el menú abierto).
+document.querySelectorAll('#sidebarMenu a').forEach(function (a) {
+    a.addEventListener('click', function () {
+        var el = document.getElementById('sidebarMenu');
+        var oc = el ? bootstrap.Offcanvas.getInstance(el) : null;
+        if (oc) { oc.hide(); }
+    });
+});
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

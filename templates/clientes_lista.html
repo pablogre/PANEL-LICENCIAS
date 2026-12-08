@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block title %}Clientes - Panel FactuFacil{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 encabezado-pagina">
+    <h2><i class="fas fa-users text-primary"></i> Clientes ({{ total }})</h2>
+    <a href="{{ url_for('cliente_nuevo') }}" class="btn btn-success">
+        <i class="fas fa-user-plus"></i> Nuevo Cliente
+    </a>
+</div>
+
+<!-- Filtros -->
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="GET" class="row g-2">
+            <div class="col-md-4">
+                <label class="form-label">Buscar (CUIT o nombre)</label>
+                <input type="text" name="q" class="form-control" value="{{ filtro_buscar }}"
+                       placeholder="Ej: 27333... o 'Carnave'">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Estado</label>
+                <select name="estado" class="form-select">
+                    <option value="todos" {% if filtro_estado == 'todos' %}selected{% endif %}>Todos</option>
+                    <option value="activa" {% if filtro_estado == 'activa' %}selected{% endif %}>Activa</option>
+                    <option value="mora" {% if filtro_estado == 'mora' %}selected{% endif %}>En mora</option>
+                    <option value="bloqueada" {% if filtro_estado == 'bloqueada' %}selected{% endif %}>Bloqueada</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-filter"></i> Filtrar</button>
+                <a href="{{ url_for('clientes_lista') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-times"></i> Limpiar
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Tabla -->
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 tabla-movil">
+            <thead class="table-dark">
+                <tr>
+                    <th>CUIT</th>
+                    <th>Razón Social</th>
+                    <th class="text-center">Estado</th>
+                    <th>Vencimiento</th>
+                    <th>Observaciones</th>
+                    <th class="text-end">Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if clientes %}
+                    {% for c in clientes %}
+                    <tr>
+                        <td data-label="CUIT"><code>{{ c.cuit }}</code></td>
+                        <td data-label="Razón Social"><strong>{{ c.razon_social }}</strong></td>
+                        <td class="text-center" data-label="Estado">
+                            {% if c.estado == 'activa' %}
+                                <span class="badge bg-success badge-estado"><i class="fas fa-check"></i> Activa</span>
+                            {% elif c.estado == 'mora' %}
+                                <span class="badge bg-warning text-dark badge-estado"><i class="fas fa-exclamation"></i> En mora</span>
+                            {% else %}
+                                <span class="badge bg-danger badge-estado"><i class="fas fa-ban"></i> Bloqueada</span>
+                            {% endif %}
+                        </td>
+                        <td data-label="Vencimiento">{{ c.fecha_vencimiento or '-' }}</td>
+                        <td data-label="Observaciones"><small class="text-muted">{{ c.observaciones or '-' }}</small></td>
+                        <td class="text-end" data-label="Acción">
+                            <a href="{{ url_for('cliente_detalle', cuit=c.cuit) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-eye"></i> Ver
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center py-4 text-muted td-vacia">
+                        <i class="fas fa-inbox fa-2x"></i><br><br>
+                        Sin clientes que coincidan con los filtros
+                    </td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

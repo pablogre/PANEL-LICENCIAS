@@ -1,0 +1,36 @@
+# ── Variables de entorno con secretos ──
+.env
+.env.local
+.env.production
+
+# ── Python ──
+__pycache__/
+*.py[cod]
+*.so
+.Python
+*.egg-info/
+
+# ── Entornos virtuales ──
+venv/
+env/
+.venv/
+
+# ── Logs ──
+*.log
+logs/
+
+# ── IDEs ──
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ── Backups locales ──
+backups/
+*.bak
+*.backup
+
+# ── Cache ──
+*.cache
+gist_cache/

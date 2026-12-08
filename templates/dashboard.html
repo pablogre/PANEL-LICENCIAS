@@ -1,0 +1,245 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard - Panel FactuFacil{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="fas fa-tachometer-alt text-primary"></i> Dashboard</h2>
+
+{% if error_lectura %}
+<div class="alert alert-danger">
+    <i class="fas fa-exclamation-triangle"></i>
+    <strong>No se pudo leer la base de datos.</strong> Verificá tu configuración en
+    <a href="{{ url_for('setup') }}" class="alert-link">Setup</a>.
+</div>
+{% else %}
+
+<!-- Cards stats -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card card-stat">
+            <small><i class="fas fa-users"></i> Total clientes</small>
+            <h2 class="text-primary">{{ total }}</h2>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card card-stat">
+            <small><i class="fas fa-check-circle"></i> Activas</small>
+            <h2 class="text-success">{{ activas }}</h2>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card card-stat">
+            <small><i class="fas fa-exclamation-triangle"></i> En mora</small>
+            <h2 class="text-warning">{{ mora }}</h2>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card card-stat">
+            <small><i class="fas fa-ban"></i> Bloqueadas</small>
+            <h2 class="text-danger">{{ bloqueadas }}</h2>
+        </div>
+    </div>
+</div>
+
+<!-- Alertas -->
+{% if en_mora %}
+<div class="card mb-4">
+    <div class="card-header bg-warning">
+        <i class="fas fa-exclamation-triangle"></i>
+        <strong>Clientes en mora ({{ en_mora|length }})</strong>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 tabla-movil">
+            <thead class="table-light">
+                <tr>
+                    <th>CUIT</th>
+                    <th>Razón Social</th>
+                    <th>Fecha Vencimiento</th>
+                    <th class="text-end">Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in en_mora %}
+                <tr>
+                    <td data-label="CUIT"><code>{{ c.cuit }}</code></td>
+                    <td data-label="Razón Social"><strong>{{ c.razon_social }}</strong></td>
+                    <td data-label="Vencimiento">{{ c.fecha_vencimiento or '-' }}</td>
+                    <td class="text-end" data-label="Acción">
+                        <a href="{{ url_for('cliente_detalle', cuit=c.cuit) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-eye"></i> Ver detalle
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- AYUDA - CÓMO FUNCIONA EL SISTEMA (siempre visible) -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<div class="card border-info mb-4">
+    <div class="card-header bg-info text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span>
+            <i class="fas fa-life-ring"></i>
+            <strong>¿Cómo funciona esto? — Recordatorio rápido</strong>
+        </span>
+        <button class="btn btn-sm btn-light" type="button"
+                data-bs-toggle="collapse" data-bs-target="#ayudaCompleta"
+                aria-expanded="false" aria-controls="ayudaCompleta">
+            <i class="fas fa-chevron-down"></i> Ver / Ocultar
+        </button>
+    </div>
+    <div class="collapse show" id="ayudaCompleta">
+        <div class="card-body">
+
+            <!-- Las 3 piezas -->
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <div class="border rounded p-3 h-100 bg-light">
+                        <h6><i class="fas fa-cogs text-primary"></i> 1) Este Panel</h6>
+                        <small>
+                            Donde administrás los clientes (alta, edición, registrar pagos, ver historial).
+                            Usás vos solo, con login.
+                        </small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="border rounded p-3 h-100 bg-light">
+                        <h6><i class="fas fa-database text-success"></i> 2) Base de datos</h6>
+                        <small>
+                            <code>panel_factufacil</code> en MariaDB del servidor. Guarda los
+                            clientes y el log de cambios. Solo accede el panel.
+                        </small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="border rounded p-3 h-100 bg-light">
+                        <h6><i class="fas fa-store text-warning"></i> 3) FactuFácil del cliente</h6>
+                        <small>
+                            En cada local (Carnave, Schiro, etc.). Cada 30 min consulta
+                            <code>/api/licencia/&lt;cuit&gt;</code> con su token y aplica el estado.
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reglas automáticas (lo más importante) -->
+            <h6 class="mt-3"><i class="fas fa-robot text-primary"></i> Reglas automáticas</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered mb-2">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Días vencido</th>
+                            <th>Estado</th>
+                            <th>Qué pasa en FactuFácil del cliente</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>menos de <strong>10</strong></td>
+                            <td><span class="badge bg-success">Activa</span></td>
+                            <td>Funciona normal, sin avisos</td>
+                        </tr>
+                        <tr>
+                            <td>entre <strong>10 y 54</strong></td>
+                            <td><span class="badge bg-warning text-dark">En mora</span></td>
+                            <td>Funciona pero muestra <strong>banner naranja</strong> arriba de cada pantalla</td>
+                        </tr>
+                        <tr>
+                            <td><strong>55 o más</strong></td>
+                            <td><span class="badge bg-danger">Bloqueada</span></td>
+                            <td><strong>NO arranca</strong>, va a pantalla de licencia bloqueada</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <small class="text-muted d-block mb-3">
+                El recálculo se hace cada vez que entrás al Dashboard.
+                <strong>Cuando ponés un estado a mano</strong> (botones Activar/Bloquear/Mora) queda
+                "fijado" y no se recalcula hasta que registres un pago o renueves la licencia.
+            </small>
+
+            <!-- Pago -->
+            <h6 class="mt-3"><i class="fas fa-dollar-sign text-success"></i> Botón "Registrar pago"</h6>
+            <ul class="small mb-3">
+                <li>Las licencias siempre vencen el <strong>día 10 del mes</strong></li>
+                <li>Cada pago suma <strong>1 mes</strong> a la fecha de vencimiento ACTUAL (no a hoy)</li>
+                <li>Si el cliente está atrasado N meses, registrás N pagos
+                    (no se le perdona ningún mes)</li>
+                <li>Reactiva al cliente si estaba bloqueado</li>
+            </ul>
+            <div class="alert alert-secondary p-2 small mb-3">
+                <strong>Ejemplos:</strong><br>
+                • Vence 10/oct, paga el 25/nov → nueva fecha <strong>10/nov</strong>
+                  (sigue vencido, hay que volver a apretar el botón)<br>
+                • Vence 10/oct, paga 2 veces → <strong>10/dic</strong> (al día)<br>
+                • Vence 10/dic (futuro), paga adelantado → <strong>10/ene</strong>
+            </div>
+
+            <!-- Verificador del cliente -->
+            <h6 class="mt-3"><i class="fas fa-laptop-house text-warning"></i> Verificador en cada cliente FactuFácil</h6>
+            <p class="small mb-2">
+                Cada FactuFácil instalado tiene un archivo <code>verificador_licencias_web.py</code>
+                con el token de API. Su comportamiento:
+            </p>
+            <ul class="small mb-3">
+                <li><strong>Al hacer login:</strong> consulta el panel. Si el panel responde, guarda
+                    el resultado en un cache local (<code>licencia_cache.json</code>).</li>
+                <li><strong>Cada 30 minutos:</strong> re-verifica en background. Si vos cambiaste algo
+                    en el panel, el cliente se entera sin re-loguear.</li>
+                <li><strong>Si NO hay internet:</strong> usa el cache local hasta <strong>7 días</strong>.
+                    Después de 7 días sin poder validar → bloquea pidiendo conectarse.</li>
+                <li><strong>Si vos cambiás un estado en el panel y no llega al cliente</strong>
+                    (porque tiene la red caída): se va a aplicar cuando recupere internet,
+                    máximo 30 minutos después.</li>
+            </ul>
+
+            <!-- Token API -->
+            <h6 class="mt-3"><i class="fas fa-key text-danger"></i> El token API: si se filtra, ¿qué hago?</h6>
+            <p class="small mb-2">
+                El token es la "contraseña" que usan las apps FactuFácil para consultar la API.
+                Vive en el <code>.env</code> del servidor y en el <code>verificador_licencias_web.py</code>
+                de cada cliente.
+            </p>
+            <div class="alert alert-warning p-2 small mb-3">
+                <strong>Para rotarlo:</strong><br>
+                1. Generar nuevo: <code>python -c "import secrets; print('tk_' + secrets.token_urlsafe(32))"</code><br>
+                2. Cambiar <code>API_TOKEN_LICENCIAS=</code> en el <code>.env</code> del panel<br>
+                3. Reiniciar el panel: <code>nssm restart panel_factufacil</code><br>
+                4. Conectarse por AnyDesk a cada cliente y actualizar el token en <code>verificador_licencias_web.py</code><br>
+                5. Reiniciar FactuFácil en cada cliente
+            </div>
+
+            <!-- Tareas frecuentes -->
+            <h6 class="mt-3"><i class="fas fa-tasks text-info"></i> Tareas más frecuentes</h6>
+            <div class="row g-2 small">
+                <div class="col-md-6">
+                    <strong>📌 Cliente me pagó:</strong>
+                    Detalle del cliente → botón <span class="badge bg-success">Registrar pago</span>.
+                    Si pagó varios meses, lo apretás varias veces.
+                </div>
+                <div class="col-md-6">
+                    <strong>📌 Quiero bloquear a un cliente:</strong>
+                    Detalle del cliente → botón <span class="badge bg-danger">Bloquear</span>.
+                    En máximo 30 min se aplica en su FactuFácil.
+                </div>
+                <div class="col-md-6">
+                    <strong>📌 Cliente nuevo:</strong>
+                    Sidebar → <em>Nuevo Cliente</em> → cargás CUIT + razón social + teléfono + email
+                    + fecha de vencimiento (día 10 de algún mes).
+                </div>
+                <div class="col-md-6">
+                    <strong>📌 Editar datos / agregar notas privadas:</strong>
+                    Detalle del cliente → botón <span class="badge bg-primary">Editar datos</span>.
+                    Las notas privadas NO se exponen en la API (ahí van credenciales sensibles).
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% endif %}
+{% endblock %}

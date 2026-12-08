@@ -1,0 +1,16 @@
+{
+  "host": "localhost",
+  "port": 3306,
+  "user": "pos_user",
+  "password": "pos_password",
+  "db": "contable",
+  "dest": "G:/backups_clicentes",
+  "dias": 7,
+  "tmp": "C:\\CORRALON\\backups\\_tmp",
+  "metodo": "mysqldump",
+  "mysqldump": "C:\\xampp\\mysql\\bin\\mysqldump.exe",
+  "mail_from": "pablogustavore@gmail.com",
+  "mail_pass": "hobpghjqqvlpgiba",
+  "mail_to": "pablogustavore@gmail.com",
+  "hora": "12:15"
+}

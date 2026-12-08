@@ -1,0 +1,47 @@
+{
+  "destino": "G:/backups_clientes",
+  "clientes": [
+    {
+      "nombre": "Materiales Castelli",
+      "url": "https://corralon.dyndns.info",
+      "clave": "mwPw7Dckj0mjZfcUr95T0noqVOjN-0vfH_NVnDQmf8w"
+    },
+    {
+      "nombre": "CARNAVE EMPALME",
+      "url": "http://181.94.205.202:5080/",
+      "clave": "mwPw7Dckj0mjZfcUr95T0noqVOjN-0vfH_NVnDQmf8w"
+    },
+    {
+      "nombre": "TOLOZA",
+      "url": "https://toloza.factufacil.ar",
+      "clave": "mwPw7Dckj0mjZfcUr95T0noqVOjN-0vfH_NVnDQmf8w"
+    },
+    {
+      "nombre": "ELPROVEEDORVIRTUAL",
+      "url": "https://distri.factufacil.ar",
+      "clave": "mwPw7Dckj0mjZfcUr95T0noqVOjN-0vfH_NVnDQmf8w"
+    },
+    {
+      "nombre": "Siamotre",
+      "url": "https://lakapp.dyndns.info",
+      "clave": "mwPw7Dckj0mjZfcUr95T0noqVOjN-0vfH_NVnDQmf8w"
+    },
+    {
+      "nombre": "CARNAVE HERNAN",
+      "url": "http://carnave.dyndns.info:5080",
+      "clave": "mwPw7Dckj0mjZfcUr95T0noqVOjN-0vfH_NVnDQmf8w"
+    },
+    {
+      "nombre": "CARNAVE NOELIA",
+      "url": "http://181.94.205.190:5080",
+      "clave": "mwPw7Dckj0mjZfcUr95T0noqVOjN-0vfH_NVnDQmf8w"
+    },
+    {
+      "nombre": "PANEL FACTUFACIL",
+      "url": "https://panel.factufacil.ar",
+      "clave": "mwPw7Dckj0mjZfcUr95T0noqVOjN-0vfH_NVnDQmf8w"
+    }
+  ],
+  "retener": 10,
+  "tarea_hora": "10:30"
+}

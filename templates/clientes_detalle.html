@@ -1,0 +1,292 @@
+{% extends 'base.html' %}
+{% block title %}{{ cliente.razon_social }} - Panel{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 encabezado-pagina">
+    <h2>
+        <i class="fas fa-user text-primary"></i>
+        {{ cliente.razon_social }}
+        {% if cliente.estado == 'activa' %}
+            <span class="badge bg-success badge-estado ms-2"><i class="fas fa-check"></i> Activa</span>
+        {% elif cliente.estado == 'mora' %}
+            <span class="badge bg-warning text-dark badge-estado ms-2"><i class="fas fa-exclamation"></i> En mora</span>
+        {% else %}
+            <span class="badge bg-danger badge-estado ms-2"><i class="fas fa-ban"></i> Bloqueada</span>
+        {% endif %}
+    </h2>
+    <a href="{{ url_for('clientes_lista') }}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left"></i> Volver al listado
+    </a>
+</div>
+
+<div class="card mb-3 border-primary">
+    <div class="card-header bg-primary text-white">
+        <i class="fas fa-bolt"></i> Acciones rápidas
+    </div>
+    <div class="card-body">
+        <div class="d-flex gap-2 flex-wrap acciones-rapidas">
+            {% if cliente.estado != 'activa' %}
+            <form method="POST" action="{{ url_for('cliente_cambiar_estado', cuit=cliente.cuit) }}"
+                  onsubmit="return confirm('¿Marcar este cliente como ACTIVA?');">
+                <input type="hidden" name="estado" value="activa">
+                <input type="hidden" name="observaciones" value="Cliente al día">
+                <button type="submit" class="btn btn-success">
+                    <i class="fas fa-check"></i> Activar
+                </button>
+            </form>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('cliente_pagar', cuit=cliente.cuit) }}"
+                  onsubmit="return confirm('¿Registrar pago? La nueva fecha de vencimiento será el día 10 del mes siguiente. El cliente queda activo y al día.');">
+                <button type="submit" class="btn btn-success">
+                    <i class="fas fa-dollar-sign"></i> Registrar pago
+                </button>
+            </form>
+
+            {% if cliente.estado != 'mora' %}
+            <form method="POST" action="{{ url_for('cliente_cambiar_estado', cuit=cliente.cuit) }}"
+                  onsubmit="return confirm('¿Marcar este cliente en MORA? Verá un banner de advertencia pero podrá seguir usando el sistema.');">
+                <input type="hidden" name="estado" value="mora">
+                <input type="hidden" name="observaciones" value="En mora">
+                <button type="submit" class="btn btn-warning text-dark">
+                    <i class="fas fa-exclamation-triangle"></i> Marcar en mora
+                </button>
+            </form>
+            {% endif %}
+
+            {% if cliente.estado != 'bloqueada' %}
+            <form method="POST" action="{{ url_for('cliente_cambiar_estado', cuit=cliente.cuit) }}"
+                  onsubmit="return confirm('⚠️ ¿BLOQUEAR este cliente? El sistema dejará de funcionar para ellos.');">
+                <input type="hidden" name="estado" value="bloqueada">
+                <input type="hidden" name="observaciones" value="Bloqueado">
+                <button type="submit" class="btn btn-danger">
+                    <i class="fas fa-ban"></i> Bloquear
+                </button>
+            </form>
+            {% endif %}
+
+            <button type="button" class="btn btn-info" data-bs-toggle="modal" data-bs-target="#modalRenovar">
+                <i class="fas fa-calendar-plus"></i> Renovar licencia
+            </button>
+
+            <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalEditar">
+                <i class="fas fa-edit"></i> Editar datos
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <i class="fas fa-id-card"></i> Datos de licencia
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <tr>
+                        <td><strong>CUIT:</strong></td>
+                        <td><code>{{ cliente.cuit }}</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Razón Social:</strong></td>
+                        <td>{{ cliente.razon_social }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Estado:</strong></td>
+                        <td>
+                            {% if cliente.estado == 'activa' %}
+                                <span class="badge bg-success badge-estado"><i class="fas fa-check"></i> Activa</span>
+                            {% elif cliente.estado == 'mora' %}
+                                <span class="badge bg-warning text-dark badge-estado"><i class="fas fa-exclamation"></i> En mora</span>
+                            {% else %}
+                                <span class="badge bg-danger badge-estado"><i class="fas fa-ban"></i> Bloqueada</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Vencimiento:</strong></td>
+                        <td>{{ cliente.fecha_vencimiento or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Teléfono:</strong></td>
+                        <td>
+                            {% if cliente.telefono %}
+                                <a href="https://wa.me/{{ cliente.telefono|replace('-', '')|replace(' ', '') }}" target="_blank">
+                                    <i class="fab fa-whatsapp text-success"></i> {{ cliente.telefono }}
+                                </a>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Email:</strong></td>
+                        <td>
+                            {% if cliente.email %}
+                                <a href="mailto:{{ cliente.email }}"><i class="fas fa-envelope"></i> {{ cliente.email }}</a>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Observaciones:</strong></td>
+                        <td><small>{{ cliente.observaciones or '-' }}</small></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span><i class="fas fa-history"></i> Historial de cambios</span>
+                {% if log_cliente %}
+                <form method="POST" action="{{ url_for('cliente_borrar_historial', cuit=cliente.cuit) }}"
+                      onsubmit="return confirm('⚠️ ¿Borrar TODO el historial de cambios de este cliente? Esta acción no se puede deshacer.');"
+                      class="d-inline m-0">
+                    <button type="submit" class="btn btn-sm btn-outline-light" title="Borrar todo el historial">
+                        <i class="fas fa-trash"></i> Borrar todo
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+            <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                {% if log_cliente %}
+                    {% for entrada in log_cliente %}
+                    <div class="border-bottom pb-2 mb-2">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <strong>{{ entrada.accion }}</strong>
+                                <small class="text-muted ms-2">{{ entrada.fecha[:16].replace('T', ' ') }}</small>
+                            </div>
+                            <form method="POST" action="{{ url_for('cliente_borrar_entrada_log', cuit=cliente.cuit) }}"
+                                  onsubmit="return confirm('¿Borrar esta entrada del historial?');"
+                                  class="d-inline m-0">
+                                <input type="hidden" name="log_id" value="{{ entrada.id }}">
+                                <button type="submit" class="btn btn-sm btn-link text-danger p-0"
+                                        title="Borrar esta entrada"
+                                        style="text-decoration: none;">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </form>
+                        </div>
+                        {% if entrada.valor_anterior and entrada.valor_nuevo %}
+                            <small class="text-muted">
+                                <code>{{ entrada.valor_anterior }}</code> →
+                                <code>{{ entrada.valor_nuevo }}</code>
+                            </small>
+                        {% elif entrada.detalle %}
+                            <small class="text-muted">{{ entrada.detalle }}</small>
+                        {% endif %}
+                        <br><small><i class="fas fa-user"></i> {{ entrada.usuario or 'admin' }}</small>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted mb-0">
+                        <i class="fas fa-info-circle"></i>
+                        Sin cambios registrados todavía.
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Editar datos -->
+<div class="modal fade" id="modalEditar" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="POST" action="{{ url_for('cliente_editar', cuit=cliente.cuit) }}">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="fas fa-edit"></i> Editar datos del cliente</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">CUIT</label>
+                        <input type="text" class="form-control" value="{{ cliente.cuit }}" disabled>
+                        <small class="text-muted">El CUIT no se puede modificar</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Razón Social <span class="text-danger">*</span></label>
+                        <input type="text" name="razon_social" class="form-control" value="{{ cliente.razon_social }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Fecha de Vencimiento</label>
+                        <input type="date" name="fecha_vencimiento" class="form-control" value="{{ cliente.fecha_vencimiento }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Teléfono</label>
+                        <input type="text" name="telefono" class="form-control"
+                               value="{{ cliente.telefono }}"
+                               placeholder="ej: 5493411234567 (incluir cód. país para link WhatsApp)">
+                        <small class="text-muted">Se usa para el link directo a WhatsApp</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Email</label>
+                        <input type="email" name="email" class="form-control"
+                               value="{{ cliente.email }}"
+                               placeholder="cliente@ejemplo.com">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Observaciones</label>
+                        <textarea name="observaciones" class="form-control" rows="2">{{ cliente.observaciones }}</textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Guardar cambios
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Renovar licencia -->
+<div class="modal fade" id="modalRenovar" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="POST" action="{{ url_for('cliente_renovar', cuit=cliente.cuit) }}">
+            <div class="modal-content">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title"><i class="fas fa-calendar-plus"></i> Renovar licencia</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>
+                        Renovar la licencia de <strong>{{ cliente.razon_social }}</strong>.<br>
+                        <small class="text-muted">
+                            Vencimiento actual: <strong>{{ cliente.fecha_vencimiento or 'sin fecha' }}</strong>
+                        </small>
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Cantidad de meses a renovar</label>
+                        <select name="meses" class="form-select">
+                            <option value="1">1 mes</option>
+                            <option value="2">2 meses</option>
+                            <option value="3">3 meses</option>
+                            <option value="6">6 meses</option>
+                            <option value="12">12 meses (1 año)</option>
+                        </select>
+                    </div>
+                    <div class="alert alert-info mb-0">
+                        <i class="fas fa-info-circle"></i>
+                        Al renovar, el cliente queda automáticamente en estado <strong>activa</strong> (sin mora).
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-info">
+                        <i class="fas fa-calendar-plus"></i> Renovar
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
